@@ -88,6 +88,9 @@ var UI = {
       overlay.style.display = 'flex';
       this.renderScreenContent();
     }
+    if (typeof TOUCH !== 'undefined') {
+      TOUCH.updateVisibility();
+    }
   },
 
   createDomElements: function () {
@@ -140,13 +143,17 @@ var UI = {
   renderMainMenu: function (container) {
     var self = this;
     var coins = (typeof SHOP !== 'undefined') ? SHOP.getCoins() : 0;
+    var devLabel = (typeof TOUCH !== 'undefined') ? TOUCH.device.label : '💻 Masaüstü';
     var seriesText = (this.series.p1Wins > 0 || this.series.p2Wins > 0)
       ? '<div style="color:#f1c40f; font-size:16px; margin-bottom:10px;">🏆 Seri: ' + this.escapeHtml(this.series.p1Name) + ' ' + this.series.p1Wins + ' – ' + this.series.p2Wins + ' ' + this.escapeHtml(this.series.p2Name) + '</div>'
       : '';
 
     container.innerHTML = [
-      '<div class="menu-card" style="text-align:center; background:rgba(20, 28, 45, 0.95); border:3px solid #3498db; border-radius:18px; padding:28px 44px; box-shadow:0 12px 40px rgba(0,0,0,0.8); max-width:500px; width:90%;">',
-      '  <div style="display:inline-block; background:rgba(241, 196, 15, 0.16); border:1px solid #f1c40f; color:#facc15; font-weight:bold; font-size:15px; padding:4px 14px; border-radius:20px; margin-bottom:10px;">🪙 ' + coins + ' Altın</div>',
+      '<div class="menu-card" style="text-align:center; background:rgba(20, 28, 45, 0.95); border:3px solid #3498db; border-radius:18px; padding:24px 36px; box-shadow:0 12px 40px rgba(0,0,0,0.8); max-width:500px; width:92%; max-height:92vh; overflow-y:auto;">',
+      '  <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">',
+      '    <span style="display:inline-block; background:rgba(241, 196, 15, 0.16); border:1px solid #f1c40f; color:#facc15; font-weight:bold; font-size:14px; padding:4px 12px; border-radius:20px;">🪙 ' + coins + ' Altın</span>',
+      '    <span style="display:inline-block; background:rgba(52, 152, 219, 0.18); border:1px solid #3498db; color:#93c5fd; font-weight:bold; font-size:13px; padding:4px 12px; border-radius:20px;">' + devLabel + '</span>',
+      '  </div>',
       '  <h1 style="font-size:46px; margin:0 0 6px 0; color:#f1c40f; text-shadow:3px 3px 0 #d35400, 5px 5px 0 #000; letter-spacing:1px;">⚡ KAFA KAFAYA ⚡</h1>',
       '  <p style="color:#ecf0f1; font-size:15px; margin:0 0 14px 0;">Aynı Klavyede 2 Kişilik Efsane Kafa Futbolu</p>',
       seriesText,
@@ -957,8 +964,10 @@ var UI = {
   // 6. AYARLAR EKRANI
   renderSettingsScreen: function (container) {
     var self = this;
+    var touchMode = (typeof TOUCH !== 'undefined') ? TOUCH.mode : 'auto';
+    var devLabel = (typeof TOUCH !== 'undefined') ? TOUCH.device.label : '💻 Masaüstü';
     container.innerHTML = [
-      '<div class="menu-card" style="background:rgba(20, 28, 45, 0.96); border:3px solid #9b59b6; border-radius:18px; padding:24px 36px; box-shadow:0 12px 40px rgba(0,0,0,0.8); max-width:540px; width:90%; color:#ecf0f1;">',
+      '<div class="menu-card" style="background:rgba(20, 28, 45, 0.96); border:3px solid #9b59b6; border-radius:18px; padding:24px 36px; box-shadow:0 12px 40px rgba(0,0,0,0.8); max-width:540px; width:90%; max-height:92vh; overflow-y:auto; color:#ecf0f1;">',
       '  <h2 style="font-size:32px; color:#f1c40f; text-align:center; margin:0 0 16px 0;">⚙️ AYARLAR</h2>',
 
       '  <div style="background:rgba(0,0,0,0.3); border-radius:10px; padding:16px; margin-bottom:16px; display:flex; flex-direction:column; gap:14px;">',
@@ -968,6 +977,14 @@ var UI = {
       '    </div>',
       '    <div>',
       '      <label><input type="checkbox" id="chk-mute"' + ((AUDIO && AUDIO.muted) ? ' checked' : '') + '> 🔇 Sessiz Mod</label>',
+      '    </div>',
+      '    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">',
+      '      <label>📱 Dokunmatik Tuşlar (' + devLabel + '):</label>',
+      '      <select id="sel-touch-mode" class="sel-opt">',
+      '        <option value="auto"' + (touchMode === 'auto' ? ' selected' : '') + '>Otomatik (Cihaza Göre)</option>',
+      '        <option value="on"' + (touchMode === 'on' ? ' selected' : '') + '>Her Zaman Açık</option>',
+      '        <option value="off"' + (touchMode === 'off' ? ' selected' : '') + '>Kapalı</option>',
+      '      </select>',
       '    </div>',
       '    <div>',
       '      <button id="btn-reset-series" class="btn-sm" style="background:#e74c3c; width:100%; padding:8px;">🗑️ Seri Skorunu Sıfırla</button>',
@@ -991,6 +1008,13 @@ var UI = {
     chkMute.onchange = function () {
       if (typeof AUDIO !== 'undefined') AUDIO.toggleMute();
     };
+
+    var selTouch = document.getElementById('sel-touch-mode');
+    if (selTouch) {
+      selTouch.onchange = function () {
+        if (typeof TOUCH !== 'undefined') TOUCH.setMode(this.value);
+      };
+    }
 
     document.getElementById('btn-reset-series').onclick = function () {
       self.series.p1Wins = 0;

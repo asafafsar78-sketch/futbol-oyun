@@ -119,6 +119,7 @@ var GAME = {
     // Saha ve Efektler
     FIELD.update(dt);
     PARTICLES.update(dt);
+    if (typeof TOUCH !== 'undefined') TOUCH.updateGameState(this.state, this.p1);
 
     var inP1 = INPUT.getP1();
     var inP2 = INPUT.getP2();

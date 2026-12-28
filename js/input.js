@@ -76,12 +76,14 @@ var INPUT = {
   endFrame: function () {
     this.justPressed = {};
     this.justReleased = {};
+    if (typeof TOUCH !== 'undefined') TOUCH.endFrame();
   },
 
   resetAll: function () {
     this.down = {};
     this.justPressed = {};
     this.justReleased = {};
+    if (typeof TOUCH !== 'undefined') TOUCH.resetAll();
   },
 
   isDown: function (code) {
@@ -96,19 +98,20 @@ var INPUT = {
     return !!this.justReleased[code];
   },
 
-  // Oyuncu 1 girdi durumu
+  // Oyuncu 1 girdi durumu (Klavye + Mobil Dokunmatik birleşik)
   getP1: function () {
     var kickDown = this.isDown(this.P1_KEYS.kick) || this.isDown(this.P1_KEYS.kickAlt);
     var kickJust = this.wasPressed(this.P1_KEYS.kick) || this.wasPressed(this.P1_KEYS.kickAlt);
+    var t = (typeof TOUCH !== 'undefined') ? TOUCH : null;
     return {
-      left: this.isDown(this.P1_KEYS.left),
-      right: this.isDown(this.P1_KEYS.right),
-      jump: this.isDown(this.P1_KEYS.jump),
-      jumpPressed: this.wasPressed(this.P1_KEYS.jump),
-      jumpReleased: this.wasReleased(this.P1_KEYS.jump),
-      kick: kickDown,
-      kickPressed: kickJust,
-      superPressed: this.wasPressed(this.P1_KEYS.super)
+      left: this.isDown(this.P1_KEYS.left) || (t ? t.isDown('left') : false),
+      right: this.isDown(this.P1_KEYS.right) || (t ? t.isDown('right') : false),
+      jump: this.isDown(this.P1_KEYS.jump) || (t ? t.isDown('jump') : false),
+      jumpPressed: this.wasPressed(this.P1_KEYS.jump) || (t ? t.wasPressed('jump') : false),
+      jumpReleased: this.wasReleased(this.P1_KEYS.jump) || (t ? t.wasReleased('jump') : false),
+      kick: kickDown || (t ? t.isDown('kick') : false),
+      kickPressed: kickJust || (t ? t.wasPressed('kick') : false),
+      superPressed: this.wasPressed(this.P1_KEYS.super) || (t ? t.wasPressed('super') : false)
     };
   },
 
@@ -129,11 +132,15 @@ var INPUT = {
     };
   },
 
-  // Gol sevinci tuşları (P1: 1, 2, 3 | P2: 8/Num1, 9/Num2, 0/Num3)
+  // Gol sevinci tuşları (P1: 1, 2, 3 veya dokunmatik | P2: 8/Num1, 9/Num2, 0/Num3)
   getCelebrationP1: function() {
     if (this.wasPressed('Digit1')) return 'flip';
     if (this.wasPressed('Digit2')) return 'dance';
     if (this.wasPressed('Digit3')) return 'slide';
+    if (typeof TOUCH !== 'undefined') {
+      var tCel = TOUCH.consumeCelebration();
+      if (tCel) return tCel;
+    }
     return null;
   },
 

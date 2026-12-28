@@ -17,6 +17,7 @@ var MAIN = {
 
     // 1. Modüllerin Başlatılması
     INPUT.init();
+    if (typeof TOUCH !== 'undefined') TOUCH.init();
     AUDIO.init();
     if (typeof SHOP !== 'undefined') SHOP.init();
     FIELD.init();
@@ -24,11 +25,19 @@ var MAIN = {
     UI.init();
     GAME.init();
 
-    // 2. Tuval Boyutlandırma ve Letterboxing
+    // 2. Tuval Boyutlandırma ve Ekran Uyumu (Masaüstü / Tablet / Telefon)
     this.resizeCanvas();
     window.addEventListener('resize', function() {
       self.resizeCanvas();
     });
+    window.addEventListener('orientationchange', function() {
+      setTimeout(function() { self.resizeCanvas(); }, 120);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', function() {
+        self.resizeCanvas();
+      });
+    }
 
     // İlk kareyi hemen çiz (açılışta siyah ekranı önler)
     try {
@@ -61,9 +70,21 @@ var MAIN = {
     var winW = Math.max(320, window.innerWidth || logicalW);
     var winH = Math.max(180, window.innerHeight || logicalH);
 
+    // Ekran / cihaz algılama ve dikey telefon için alt kontrol alanı rezervasyonu
+    var deckReserve = 0;
+    if (typeof TOUCH !== 'undefined') {
+      TOUCH.detectDevice();
+      if (TOUCH.isPortraitMobileDeck()) {
+        deckReserve = 170;
+      }
+      TOUCH.updateLayout();
+    }
+
+    var availH = Math.max(180, winH - deckReserve);
+
     // En-boy oranını (16:9) koruyarak ölçekleme faktörü
     var scaleX = winW / logicalW;
-    var scaleY = winH / logicalH;
+    var scaleY = availH / logicalH;
     this.scale = Math.min(scaleX, scaleY);
 
     var displayW = Math.max(1, Math.floor(logicalW * this.scale));
@@ -74,6 +95,7 @@ var MAIN = {
     if (container) {
       container.style.width = displayW + 'px';
       container.style.height = displayH + 'px';
+      container.style.marginBottom = deckReserve ? (deckReserve + 'px') : '0px';
     }
 
     // devicePixelRatio desteği ile kristal netliğinde çizim
