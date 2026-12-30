@@ -15,7 +15,7 @@ var SHOP = {
       'samuray', 'turbo', 'afro', 'buzkurt',
       'kaptan', 'ninja', 'midas', 'robot',
       'viking', 'samba', 'korsan', 'uzayli',
-      'herkul', 'emicey'
+      'herkul', 'emicey', 'selman_hoca'
     ],
     equipped: {
       p1: { jersey: 'default', hat: 'none' },
@@ -88,7 +88,7 @@ var SHOP = {
           'samuray', 'turbo', 'afro', 'buzkurt',
           'kaptan', 'ninja', 'midas', 'robot',
           'viking', 'samba', 'korsan', 'uzayli',
-          'herkul', 'emicey'
+          'herkul', 'emicey', 'selman_hoca'
         ];
         var merged = baseChars.slice();
         for (var i = 0; i < saved.ownedChars.length; i++) {

@@ -415,6 +415,24 @@ var CHARACTERS = {
       beardStyle: 'stubble',
       superColor: '#4ade80',
       isGoalkeeper: true
+    },
+    {
+      id: 'selman_hoca',
+      name: 'Selman Hoca',
+      hairStyle: 'wavy',
+      skinColor: '#f3c68f',
+      skinShadow: '#d9a166',
+      hairColor: '#1e293b',
+      eyeColor: '#1e40af',
+      jerseyColor: '#1e3a8a',
+      jerseyAltColor: '#f59e0b',
+      shortsColor: '#0f172a',
+      shoeColor: '#facc15',
+      jerseyPattern: 'stripe',
+      accessory: 'sweatband',
+      beardStyle: 'goatee',
+      superColor: '#38bdf8',
+      muscular: true
     }
   ],
 
