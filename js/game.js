@@ -191,6 +191,7 @@ var GAME = {
         }
         w.integratePhysics(dt);
         if (w.clampBounds) w.clampBounds();
+        w.updateKickArc(dt);
         w.updateAnimations(dt, null);
         if (w.celebrationTimer <= 0) {
           var endEmotes = ['flip', 'dance', 'slide', 'siu', 'knee_slide'];
@@ -380,6 +381,9 @@ var GAME = {
       var endEmotes = ['flip', 'dance', 'slide', 'siu', 'knee_slide'];
       var pick = endEmotes[Math.floor(Math.random() * endEmotes.length)];
       this.matchOverWinner.suspendedTimer = 0;
+      this.matchOverWinner.isKicking = false;
+      this.matchOverWinner.kickTimer = 0;
+      this.matchOverWinner.updateKickArc(0);
       this.matchOverWinner.triggerCelebration(pick);
     }
   },
