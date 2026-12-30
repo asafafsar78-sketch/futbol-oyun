@@ -379,6 +379,42 @@ var CHARACTERS = {
       accessory: 'none',
       beardStyle: 'none',
       superColor: '#fbbf24'
+    },
+    {
+      id: 'herkul',
+      name: 'Yakışıklı Herkül',
+      hairStyle: 'handsome_quiff',
+      skinColor: '#f4c794',
+      skinShadow: '#d89f63',
+      hairColor: '#2d1e14',
+      eyeColor: '#0ea5e9',
+      jerseyColor: '#e11d48',
+      jerseyAltColor: '#9f1239',
+      shortsColor: '#0f172a',
+      shoeColor: '#f59e0b',
+      jerseyPattern: 'sash',
+      accessory: 'none',
+      beardStyle: 'stubble',
+      superColor: '#f43f5e',
+      muscular: true
+    },
+    {
+      id: 'emicey',
+      name: 'Emicey',
+      hairStyle: 'fade',
+      skinColor: '#f1c27d',
+      skinShadow: '#d19b54',
+      hairColor: '#1e293b',
+      eyeColor: '#16a34a',
+      jerseyColor: '#22c55e',
+      jerseyAltColor: '#0f172a',
+      shortsColor: '#0f172a',
+      shoeColor: '#84cc16',
+      jerseyPattern: 'keeper',
+      accessory: 'none',
+      beardStyle: 'stubble',
+      superColor: '#4ade80',
+      isGoalkeeper: true
     }
   ],
 
@@ -612,10 +648,70 @@ var CHARACTERS = {
     var topY = bodyY - bodyR * 0.36;
     var waistY = bodyY + bodyR * 0.44;
     var shortsBottomY = bodyY + bodyR * 0.78;
-    var shoulderW = bodyR * 0.92;
-    var waistW = bodyR * 0.82;
+    var shoulderW = charData.muscular ? bodyR * 1.14 : bodyR * 0.92;
+    var waistW = charData.muscular ? bodyR * 0.80 : bodyR * 0.82;
 
     ctx.save();
+
+    // Kaslı oyuncu (Herkül) için belirgin kaslı kollar ve pazı gölgeleri
+    if (charData.muscular) {
+      var armSides = [-1, 1];
+      for (var ai = 0; ai < armSides.length; ai++) {
+        var s = armSides[ai];
+        ctx.save();
+        ctx.fillStyle = charData.skinColor || '#f4c794';
+        ctx.strokeStyle = '#1a202c';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(s * (shoulderW + 4), topY + 13, 7.5, 10, s * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(s * (shoulderW + 7), topY + 25, 5.5, 8, s * -0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = charData.skinShadow || '#d89f63';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(s * (shoulderW + 3), topY + 12, 4.2, 0.2, Math.PI - 0.2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Kaleci (Emicey) için uzun kollu kaleci kazağı ve kaleci eldivenleri
+    if (charData.isGoalkeeper || kit.pattern === 'keeper') {
+      var gkSides = [-1, 1];
+      for (var gi = 0; gi < gkSides.length; gi++) {
+        var gs = gkSides[gi];
+        ctx.save();
+        ctx.fillStyle = kit.jerseyColor || '#22c55e';
+        ctx.strokeStyle = '#1a202c';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(gs * (shoulderW - 3), topY + 6);
+        ctx.lineTo(gs * (shoulderW + 10), topY + 18);
+        ctx.lineTo(gs * (shoulderW + 6), topY + 29);
+        ctx.lineTo(gs * (waistW - 2), topY + 19);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(gs * (shoulderW + 9), topY + 29, 7.5, 6.2, gs * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(gs * (shoulderW + 3), topY + 23, 8, 3.5);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(gs * (shoulderW + 10), topY + 30, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
 
     // Şort + yan şerit detayı (Kafa Topu kompakt alt gövde, kol yok)
     ctx.fillStyle = kit.shortsColor || '#1e272c';
@@ -702,6 +798,17 @@ var CHARACTERS = {
         ctx.fillStyle = rb[ri];
         ctx.fillRect(-shoulderW, topY + ri * rh, shoulderW * 2, rh + 1);
       }
+    } else if (pat === 'keeper') {
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(-shoulderW, topY + 4);
+      ctx.lineTo(shoulderW, topY + 4);
+      ctx.lineTo(0, bodyY + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#84cc16';
+      ctx.fillRect(-waistW, bodyY + 3, waistW * 2, 4);
     } else {
       ctx.globalAlpha = 0.28;
       ctx.fillRect(-waistW * 0.25, topY, waistW * 0.5, waistY - topY + 4);
@@ -743,6 +850,30 @@ var CHARACTERS = {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    // Kaslı vücut göğüs/karın kası çizgileri
+    if (charData.muscular) {
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-shoulderW * 0.42, topY + 14);
+      ctx.quadraticCurveTo(-shoulderW * 0.16, topY + 20, -2, topY + 16);
+      ctx.moveTo(shoulderW * 0.42, topY + 14);
+      ctx.quadraticCurveTo(shoulderW * 0.16, topY + 20, 2, topY + 16);
+      ctx.stroke();
+    }
+
+    // Kaleci göğsünde "1" arması
+    if ((charData.isGoalkeeper || pat === 'keeper') && !opts.jerseyNumber) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.4;
+      ctx.font = 'bold ' + Math.round(bodyR * 0.52) + 'px "Fredoka", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeText('1', 2, bodyY + 5);
+      ctx.fillText('1', 2, bodyY + 5);
+    }
 
     // Forma numarası
     if (opts.jerseyNumber) {
@@ -1212,6 +1343,25 @@ var CHARACTERS = {
       ctx.stroke();
     } else if (style === 'knight_helm') {
       this._drawHatKnight(ctx, r, '#cbd5e1', '#dc2626');
+    } else if (style === 'handsome_quiff') {
+      // Yakışıklı hacimli geriye taranmış saç (pompadour/quiff)
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.90, -r * 0.12);
+      ctx.quadraticCurveTo(-r * 0.95, -r * 0.78, -r * 0.45, -r * 1.12);
+      ctx.quadraticCurveTo(r * 0.12, -r * 1.32, r * 0.78, -r * 0.92);
+      ctx.quadraticCurveTo(r * 0.92, -r * 0.62, r * 0.64, -r * 0.46);
+      ctx.quadraticCurveTo(r * 0.15, -r * 0.68, -r * 0.42, -r * 0.52);
+      ctx.quadraticCurveTo(-r * 0.72, -r * 0.36, -r * 0.90, -r * 0.12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+      ctx.lineWidth = Math.max(2, r * 0.06);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.38, -r * 0.94);
+      ctx.quadraticCurveTo(r * 0.10, -r * 1.08, r * 0.52, -r * 0.84);
+      ctx.stroke();
     }
   },
 
