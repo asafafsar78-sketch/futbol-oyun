@@ -1,6 +1,6 @@
 /* =============================================================================
-   KAFA KAFAYA - EKRAN / CİHAZ ALGILAMA VE MOBİL DOKUNMATİK KONTROLLER
-   Masaüstü, Tablet ve Telefon (Dikey/Yatay) algılama + Çoklu dokunmatik (Multi-Touch)
+   KAFA KAFAYA - EKRAN / CİHAZ ALGILAMA VE 1P / 2P MOBİL DOKUNMATİK KONTROLLER
+   Masaüstü, Tablet ve Telefon (Dikey/Yatay) algılama + Tek/Çift oyunculu dokunmatik
    ============================================================================= */
 
 var TOUCH = {
@@ -8,7 +8,7 @@ var TOUCH = {
   mode: 'auto', // 'auto' | 'on' | 'off'
 
   device: {
-    type: 'desktop',       // 'mobile' | 'tablet' | 'desktop'
+    type: 'desktop',          // 'mobile' | 'tablet' | 'desktop'
     orientation: 'landscape', // 'portrait' | 'landscape'
     isTouch: false,
     width: 1280,
@@ -21,7 +21,7 @@ var TOUCH = {
   justReleased: {},
   pendingCelebration: null,
 
-  _btnMap: {},
+  _btnMap: {}, // action -> [DOM elements]
 
   init: function() {
     var saved = UTILS.storageGet(this.STORAGE_KEY, 'auto');
@@ -45,8 +45,9 @@ var TOUCH = {
   },
 
   detectDevice: function() {
-    var w = Math.max(1, window.innerWidth || 1280);
-    var h = Math.max(1, window.innerHeight || 720);
+    var vp = window.visualViewport;
+    var w = Math.max(1, Math.floor((vp ? vp.width : window.innerWidth) || 1280));
+    var h = Math.max(1, Math.floor((vp ? vp.height : window.innerHeight) || 720));
     var minDim = Math.min(w, h);
     var maxDim = Math.max(w, h);
 
@@ -98,6 +99,17 @@ var TOUCH = {
     return this.shouldShowControls() && this.device.orientation === 'portrait' && this.device.height > this.device.width * 1.15;
   },
 
+  isTwoPlayerTouch: function() {
+    return typeof GAME !== 'undefined' && GAME.p1Control === 'human' && GAME.p2Control === 'human';
+  },
+
+  getSingleTargetPrefix: function() {
+    if (typeof GAME !== 'undefined' && GAME.p1Control !== 'human' && GAME.p2Control === 'human') {
+      return 'p2_';
+    }
+    return 'p1_';
+  },
+
   createDom: function() {
     var self = this;
     var existing = document.getElementById('touch-controls');
@@ -108,27 +120,51 @@ var TOUCH = {
     root.style.display = 'none';
 
     root.innerHTML = [
-      // Üst köşe duraklat butonu
       '<button id="touch-btn-pause" class="touch-pause-btn" aria-label="Duraklat">⏸</button>',
 
-      // Gol sevinci çubuğu (sadece gol anında görünür)
       '<div id="touch-celebration-bar" class="touch-cel-bar" style="display:none;">',
       '  <button class="touch-cel-btn" data-cel="flip">🤸 Takla</button>',
       '  <button class="touch-cel-btn" data-cel="dance">🕺 Dans</button>',
       '  <button class="touch-cel-btn" data-cel="slide">⚡ Kayma</button>',
       '</div>',
 
-      // Sol yön tuşları (Sola / Sağa)
-      '<div class="touch-cluster touch-left">',
-      '  <button id="touch-btn-left" class="touch-btn touch-dir" data-action="left" aria-label="Sola">◀</button>',
-      '  <button id="touch-btn-right" class="touch-btn touch-dir" data-action="right" aria-label="Sağa">▶</button>',
+      // --- 1 OYUNCULU DÜZEN (Tek taraf veya YZ'ye karşı) ---
+      '<div id="touch-layout-1p">',
+      '  <div class="touch-cluster touch-left" data-dpad="1p">',
+      '    <button class="touch-btn touch-dir" data-1p-action="left" aria-label="Sola">◀</button>',
+      '    <button class="touch-btn touch-dir" data-1p-action="right" aria-label="Sağa">▶</button>',
+      '  </div>',
+      '  <div class="touch-cluster touch-right">',
+      '    <button id="touch-1p-super" class="touch-btn touch-super" data-1p-action="super" aria-label="Süper Güç">⚡</button>',
+      '    <button class="touch-btn touch-kick" data-1p-action="kick" aria-label="Şut">⚽</button>',
+      '    <button class="touch-btn touch-jump" data-1p-action="jump" aria-label="Zıpla">⬆</button>',
+      '  </div>',
       '</div>',
 
-      // Sağ aksiyon tuşları (Süper / Zıpla / Şut)
-      '<div class="touch-cluster touch-right">',
-      '  <button id="touch-btn-super" class="touch-btn touch-super" data-action="super" aria-label="Süper Güç">⚡</button>',
-      '  <button id="touch-btn-kick" class="touch-btn touch-kick" data-action="kick" aria-label="Şut">⚽</button>',
-      '  <button id="touch-btn-jump" class="touch-btn touch-jump" data-action="jump" aria-label="Zıpla">⬆</button>',
+      // --- 2 OYUNCULU DÜZEN (Her iki takımın da okları ve aksiyon tuşları) ---
+      '<div id="touch-layout-2p" style="display:none;">',
+      '  <div class="touch-2p-side touch-2p-left">',
+      '    <div class="touch-2p-row" data-dpad="p1">',
+      '      <button class="touch-btn touch-btn-2p touch-p1-tint" data-action="p1_left" aria-label="P1 Sola">◀</button>',
+      '      <button class="touch-btn touch-btn-2p touch-p1-tint" data-action="p1_right" aria-label="P1 Sağa">▶</button>',
+      '    </div>',
+      '    <div class="touch-2p-row">',
+      '      <button class="touch-btn touch-btn-2p touch-jump" data-action="p1_jump" aria-label="P1 Zıpla">⬆</button>',
+      '      <button class="touch-btn touch-btn-2p touch-kick" data-action="p1_kick" aria-label="P1 Şut">⚽</button>',
+      '      <button id="touch-2p-p1-super" class="touch-btn touch-btn-2p touch-super" data-action="p1_super" aria-label="P1 Süper">⚡</button>',
+      '    </div>',
+      '  </div>',
+      '  <div class="touch-2p-side touch-2p-right">',
+      '    <div class="touch-2p-row" data-dpad="p2">',
+      '      <button class="touch-btn touch-btn-2p touch-p2-tint" data-action="p2_left" aria-label="P2 Sola">◀</button>',
+      '      <button class="touch-btn touch-btn-2p touch-p2-tint" data-action="p2_right" aria-label="P2 Sağa">▶</button>',
+      '    </div>',
+      '    <div class="touch-2p-row">',
+      '      <button id="touch-2p-p2-super" class="touch-btn touch-btn-2p touch-super" data-action="p2_super" aria-label="P2 Süper">⚡</button>',
+      '      <button class="touch-btn touch-btn-2p touch-kick" data-action="p2_kick" aria-label="P2 Şut">⚽</button>',
+      '      <button class="touch-btn touch-btn-2p touch-jump" data-action="p2_jump" aria-label="P2 Zıpla">⬆</button>',
+      '    </div>',
+      '  </div>',
       '</div>'
     ].join('');
 
@@ -152,54 +188,72 @@ var TOUCH = {
       })(celBtns[c]);
     }
 
-    // Ana oyun kontrol butonları (multi-touch + fare/pointer uyumlu)
-    var actionBtns = root.querySelectorAll('.touch-btn');
+    // 1P ve 2P butonlarını bağla
     this._btnMap = {};
-    for (var i = 0; i < actionBtns.length; i++) {
+    var allBtns = root.querySelectorAll('.touch-btn');
+    for (var i = 0; i < allBtns.length; i++) {
       (function(btn) {
-        var action = btn.getAttribute('data-action');
-        self._btnMap[action] = btn;
-        self._bindButton(btn, action);
-      })(actionBtns[i]);
+        var fixedAction = btn.getAttribute('data-action');
+        var singleAction = btn.getAttribute('data-1p-action');
+        if (fixedAction) {
+          self._registerBtn(fixedAction, btn);
+          self._bindButton(btn, function() { return fixedAction; });
+        } else if (singleAction) {
+          self._registerBtn('p1_' + singleAction, btn);
+          self._registerBtn('p2_' + singleAction, btn);
+          self._bindButton(btn, function() { return self.getSingleTargetPrefix() + singleAction; });
+        }
+      })(allBtns[i]);
     }
 
-    // Sol yön kümesinde parmak kaydırarak sol<->sağ geçişi
-    var leftCluster = root.querySelector('.touch-left');
-    leftCluster.addEventListener('touchmove', function(e) {
-      e.preventDefault();
-      var leftBtn = self._btnMap.left;
-      var rightBtn = self._btnMap.right;
-      var leftHeld = false;
-      var rightHeld = false;
-      for (var t = 0; t < e.touches.length; t++) {
-        var el = document.elementFromPoint(e.touches[t].clientX, e.touches[t].clientY);
-        if (el === leftBtn) leftHeld = true;
-        if (el === rightBtn) rightHeld = true;
-      }
-      self._setAction('left', leftHeld);
-      self._setAction('right', rightHeld);
-    }, { passive: false });
+    // Yön kümelerinde parmak kaydırarak sol<->sağ geçişi (1P ve 2P için)
+    var dpads = root.querySelectorAll('[data-dpad]');
+    for (var d = 0; d < dpads.length; d++) {
+      (function(pad) {
+        var mode = pad.getAttribute('data-dpad');
+        var btns = pad.querySelectorAll('.touch-btn');
+        var leftBtn = btns[0];
+        var rightBtn = btns[1];
+        pad.addEventListener('touchmove', function(e) {
+          e.preventDefault();
+          var prefix = (mode === '1p') ? self.getSingleTargetPrefix() : (mode + '_');
+          var leftHeld = false;
+          var rightHeld = false;
+          for (var t = 0; t < e.touches.length; t++) {
+            var el = document.elementFromPoint(e.touches[t].clientX, e.touches[t].clientY);
+            if (el === leftBtn) leftHeld = true;
+            if (el === rightBtn) rightHeld = true;
+          }
+          self._setAction(prefix + 'left', leftHeld, leftBtn);
+          self._setAction(prefix + 'right', rightHeld, rightBtn);
+        }, { passive: false });
+      })(dpads[d]);
+    }
   },
 
-  _bindButton: function(btn, action) {
+  _registerBtn: function(action, btn) {
+    if (!this._btnMap[action]) this._btnMap[action] = [];
+    this._btnMap[action].push(btn);
+  },
+
+  _bindButton: function(btn, getActionFn) {
     var self = this;
 
     var onDown = function(e) {
       e.preventDefault();
       e.stopPropagation();
-      self._setAction(action, true);
+      self._setAction(getActionFn(), true, btn);
     };
     var onUp = function(e) {
       e.preventDefault();
       e.stopPropagation();
-      self._setAction(action, false);
+      self._setAction(getActionFn(), false, btn);
     };
 
     btn.addEventListener('touchstart', onDown, { passive: false });
     btn.addEventListener('touchend', onUp, { passive: false });
     btn.addEventListener('touchcancel', onUp, { passive: false });
 
-    // Masaüstünde test veya dokunmatik dizüstü için pointer desteği (sadece touch olmayan pointer)
     btn.addEventListener('pointerdown', function(e) {
       if (e.pointerType === 'touch') return;
       onDown(e);
@@ -210,7 +264,8 @@ var TOUCH = {
     });
     btn.addEventListener('pointerleave', function(e) {
       if (e.pointerType === 'touch') return;
-      if (self.down[action]) onUp(e);
+      var act = getActionFn();
+      if (self.down[act]) onUp(e);
     });
     btn.addEventListener('pointercancel', function(e) {
       if (e.pointerType === 'touch') return;
@@ -218,7 +273,7 @@ var TOUCH = {
     });
   },
 
-  _setAction: function(action, isPressed) {
+  _setAction: function(action, isPressed, btnEl) {
     var wasDown = !!this.down[action];
     if (isPressed && !wasDown) {
       this.justPressed[action] = true;
@@ -227,10 +282,9 @@ var TOUCH = {
     }
     this.down[action] = isPressed;
 
-    var btn = this._btnMap[action];
-    if (btn) {
-      if (isPressed) btn.classList.add('active');
-      else btn.classList.remove('active');
+    if (btnEl) {
+      if (isPressed) btnEl.classList.add('active');
+      else btnEl.classList.remove('active');
     }
   },
 
@@ -263,7 +317,10 @@ var TOUCH = {
     this.justReleased = {};
     this.pendingCelebration = null;
     for (var k in this._btnMap) {
-      if (this._btnMap[k]) this._btnMap[k].classList.remove('active');
+      var list = this._btnMap[k];
+      for (var i = 0; i < list.length; i++) {
+        list[i].classList.remove('active');
+      }
     }
   },
 
@@ -290,10 +347,17 @@ var TOUCH = {
     root.style.display = show ? 'block' : 'none';
     if (!show) {
       this.resetAll();
+      return;
     }
+
+    var is2P = this.isTwoPlayerTouch();
+    var l1p = document.getElementById('touch-layout-1p');
+    var l2p = document.getElementById('touch-layout-2p');
+    if (l1p) l1p.style.display = is2P ? 'none' : 'block';
+    if (l2p) l2p.style.display = is2P ? 'block' : 'none';
   },
 
-  updateGameState: function(gameState, p1) {
+  updateGameState: function(gameState, p1, p2) {
     this.updateVisibility();
     var root = document.getElementById('touch-controls');
     if (!root || root.style.display === 'none') return;
@@ -303,13 +367,20 @@ var TOUCH = {
       celBar.style.display = (gameState === 'goal_celebration') ? 'flex' : 'none';
     }
 
-    var superBtn = this._btnMap.super;
-    if (superBtn && p1) {
-      if (p1.superCharge >= 100 || p1.superActive) {
-        superBtn.classList.add('ready');
-      } else {
-        superBtn.classList.remove('ready');
-      }
+    var singlePlayerObj = (this.getSingleTargetPrefix() === 'p2_') ? p2 : p1;
+    var s1p = document.getElementById('touch-1p-super');
+    if (s1p && singlePlayerObj) {
+      s1p.classList.toggle('ready', singlePlayerObj.superCharge >= 100 || singlePlayerObj.superActive);
+    }
+
+    var s2p1 = document.getElementById('touch-2p-p1-super');
+    if (s2p1 && p1) {
+      s2p1.classList.toggle('ready', p1.superCharge >= 100 || p1.superActive);
+    }
+
+    var s2p2 = document.getElementById('touch-2p-p2-super');
+    if (s2p2 && p2) {
+      s2p2.classList.toggle('ready', p2.superCharge >= 100 || p2.superActive);
     }
   }
 };

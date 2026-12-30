@@ -119,7 +119,7 @@ var GAME = {
     // Saha ve Efektler
     FIELD.update(dt);
     PARTICLES.update(dt);
-    if (typeof TOUCH !== 'undefined') TOUCH.updateGameState(this.state, this.p1);
+    if (typeof TOUCH !== 'undefined') TOUCH.updateGameState(this.state, this.p1, this.p2);
 
     var inP1 = INPUT.getP1();
     var inP2 = INPUT.getP2();
@@ -337,7 +337,7 @@ var GAME = {
 
   // Ana Çizim Yönlendiricisi
   draw: function (ctx, alpha) {
-    ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+    // Tam ekran arka plan main.js'de cizilir; saha burada ustune cizilir
 
     // Replay modunda sahneyi replay çizici yönetir
     if (this.state === 'replay') {

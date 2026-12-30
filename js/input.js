@@ -104,31 +104,32 @@ var INPUT = {
     var kickJust = this.wasPressed(this.P1_KEYS.kick) || this.wasPressed(this.P1_KEYS.kickAlt);
     var t = (typeof TOUCH !== 'undefined') ? TOUCH : null;
     return {
-      left: this.isDown(this.P1_KEYS.left) || (t ? t.isDown('left') : false),
-      right: this.isDown(this.P1_KEYS.right) || (t ? t.isDown('right') : false),
-      jump: this.isDown(this.P1_KEYS.jump) || (t ? t.isDown('jump') : false),
-      jumpPressed: this.wasPressed(this.P1_KEYS.jump) || (t ? t.wasPressed('jump') : false),
-      jumpReleased: this.wasReleased(this.P1_KEYS.jump) || (t ? t.wasReleased('jump') : false),
-      kick: kickDown || (t ? t.isDown('kick') : false),
-      kickPressed: kickJust || (t ? t.wasPressed('kick') : false),
-      superPressed: this.wasPressed(this.P1_KEYS.super) || (t ? t.wasPressed('super') : false)
+      left: this.isDown(this.P1_KEYS.left) || (t ? t.isDown('p1_left') : false),
+      right: this.isDown(this.P1_KEYS.right) || (t ? t.isDown('p1_right') : false),
+      jump: this.isDown(this.P1_KEYS.jump) || (t ? t.isDown('p1_jump') : false),
+      jumpPressed: this.wasPressed(this.P1_KEYS.jump) || (t ? t.wasPressed('p1_jump') : false),
+      jumpReleased: this.wasReleased(this.P1_KEYS.jump) || (t ? t.wasReleased('p1_jump') : false),
+      kick: kickDown || (t ? t.isDown('p1_kick') : false),
+      kickPressed: kickJust || (t ? t.wasPressed('p1_kick') : false),
+      superPressed: this.wasPressed(this.P1_KEYS.super) || (t ? t.wasPressed('p1_super') : false)
     };
   },
 
-  // Oyuncu 2 girdi durumu
+  // Oyuncu 2 girdi durumu (Klavye + 2P Mobil Dokunmatik birleşik)
   getP2: function () {
     var kickDown = this.isDown(this.P2_KEYS.kick) || this.isDown(this.P2_KEYS.kickAlt);
     var kickJust = this.wasPressed(this.P2_KEYS.kick) || this.wasPressed(this.P2_KEYS.kickAlt);
     var superIsPressed = this.wasPressed(this.P2_KEYS.super) || this.wasPressed(this.P2_KEYS.superAlt);
+    var t = (typeof TOUCH !== 'undefined') ? TOUCH : null;
     return {
-      left: this.isDown(this.P2_KEYS.left),
-      right: this.isDown(this.P2_KEYS.right),
-      jump: this.isDown(this.P2_KEYS.jump),
-      jumpPressed: this.wasPressed(this.P2_KEYS.jump),
-      jumpReleased: this.wasReleased(this.P2_KEYS.jump),
-      kick: kickDown,
-      kickPressed: kickJust,
-      superPressed: superIsPressed
+      left: this.isDown(this.P2_KEYS.left) || (t ? t.isDown('p2_left') : false),
+      right: this.isDown(this.P2_KEYS.right) || (t ? t.isDown('p2_right') : false),
+      jump: this.isDown(this.P2_KEYS.jump) || (t ? t.isDown('p2_jump') : false),
+      jumpPressed: this.wasPressed(this.P2_KEYS.jump) || (t ? t.wasPressed('p2_jump') : false),
+      jumpReleased: this.wasReleased(this.P2_KEYS.jump) || (t ? t.wasReleased('p2_jump') : false),
+      kick: kickDown || (t ? t.isDown('p2_kick') : false),
+      kickPressed: kickJust || (t ? t.wasPressed('p2_kick') : false),
+      superPressed: superIsPressed || (t ? t.wasPressed('p2_super') : false)
     };
   },
 

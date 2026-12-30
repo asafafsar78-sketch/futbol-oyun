@@ -9,6 +9,7 @@ var MAIN = {
   lastTime: 0,
   accumulator: 0,
   scale: 1,
+  view: { winW: 1280, winH: 720, fitScale: 1, offsetX: 0, offsetY: 0, dpr: 1 },
 
   init: function() {
     var self = this;
@@ -41,7 +42,7 @@ var MAIN = {
 
     // İlk kareyi hemen çiz (açılışta siyah ekranı önler)
     try {
-      GAME.draw(this.ctx, 1);
+      this.renderFrame(1);
     } catch (err) {
       console.error('İlk çizim hatası:', err);
     }
@@ -67,54 +68,107 @@ var MAIN = {
     var logicalW = CONFIG.CANVAS_WIDTH;
     var logicalH = CONFIG.CANVAS_HEIGHT;
 
-    var winW = Math.max(320, window.innerWidth || logicalW);
-    var winH = Math.max(180, window.innerHeight || logicalH);
+    var vp = window.visualViewport;
+    var winW = Math.max(320, Math.floor((vp ? vp.width : window.innerWidth) || logicalW));
+    var winH = Math.max(180, Math.floor((vp ? vp.height : window.innerHeight) || logicalH));
 
     // Ekran / cihaz algılama ve dikey telefon için alt kontrol alanı rezervasyonu
     var deckReserve = 0;
     if (typeof TOUCH !== 'undefined') {
       TOUCH.detectDevice();
       if (TOUCH.isPortraitMobileDeck()) {
-        deckReserve = 170;
+        deckReserve = 160;
       }
       TOUCH.updateLayout();
     }
 
     var availH = Math.max(180, winH - deckReserve);
 
-    // En-boy oranını (16:9) koruyarak ölçekleme faktörü
-    var scaleX = winW / logicalW;
-    var scaleY = availH / logicalH;
-    this.scale = Math.min(scaleX, scaleY);
+    // 16:9 oyun alanını ekrana sığdır ve tam ortala (tuvalin kendisi ekranı full kaplar)
+    var fitScale = Math.min(winW / logicalW, availH / logicalH);
+    this.scale = fitScale;
 
-    var displayW = Math.max(1, Math.floor(logicalW * this.scale));
-    var displayH = Math.max(1, Math.floor(logicalH * this.scale));
+    var offsetX = (winW - logicalW * fitScale) * 0.5;
+    var offsetY = (availH - logicalH * fitScale) * 0.5;
 
-    // Kapsayıcı ve canvas CSS boyutları
+    // Kapsayıcı ve canvas tüm ekranı kaplar
     var container = document.getElementById('game-container');
     if (container) {
-      container.style.width = displayW + 'px';
-      container.style.height = displayH + 'px';
-      container.style.marginBottom = deckReserve ? (deckReserve + 'px') : '0px';
+      container.style.width = winW + 'px';
+      container.style.height = winH + 'px';
+      container.style.marginBottom = '0px';
     }
 
     // devicePixelRatio desteği ile kristal netliğinde çizim
     var dpr = window.devicePixelRatio || 1;
-    this.canvas.width = Math.floor(logicalW * dpr);
-    this.canvas.height = Math.floor(logicalH * dpr);
-    this.canvas.style.width = displayW + 'px';
-    this.canvas.style.height = displayH + 'px';
+    this.canvas.width = Math.floor(winW * dpr);
+    this.canvas.height = Math.floor(winH * dpr);
+    this.canvas.style.width = winW + 'px';
+    this.canvas.style.height = winH + 'px';
 
-    // Mantıksal koordinat sistemini 1280x720'ye sabitle
+    this.view = {
+      winW: winW,
+      winH: winH,
+      fitScale: fitScale,
+      offsetX: offsetX,
+      offsetY: offsetY,
+      dpr: dpr
+    };
+
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  },
+
+  drawFullScreenBackdrop: function(ctx, v) {
+    var theme = (typeof FIELD !== 'undefined' && FIELD.theme) ? FIELD.theme : 'day';
+    var splitY = v.offsetY + 540 * v.fitScale;
+
+    var skyTop = '#1e88e5';
+    var skyBot = '#263238';
+    var turfCol = '#183a16';
+    if (theme === 'night') {
+      skyTop = '#050816';
+      skyBot = '#111827';
+      turfCol = '#091f0b';
+    } else if (theme === 'snow') {
+      skyTop = '#607d8b';
+      skyBot = '#37474f';
+      turfCol = '#546e7a';
+    }
+
+    var grad = ctx.createLinearGradient(0, 0, 0, Math.max(10, splitY));
+    grad.addColorStop(0, skyTop);
+    grad.addColorStop(1, skyBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, v.winW, v.winH);
+
+    if (splitY < v.winH) {
+      ctx.fillStyle = turfCol;
+      ctx.fillRect(0, splitY, v.winW, v.winH - splitY);
+    }
+  },
+
+  renderFrame: function(alpha) {
+    var ctx = this.ctx;
+    var v = this.view;
+    ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+    this.drawFullScreenBackdrop(ctx, v);
+
+    ctx.save();
+    ctx.translate(v.offsetX, v.offsetY);
+    ctx.scale(v.fitScale, v.fitScale);
+    GAME.draw(ctx, alpha);
+    ctx.restore();
   },
 
   // Mantıksal fare koordinatı dönüşümü
   getLogicalMousePos: function(clientX, clientY) {
     var rect = this.canvas.getBoundingClientRect();
+    var v = this.view;
+    var localX = clientX - rect.left;
+    var localY = clientY - rect.top;
     return {
-      x: ((clientX - rect.left) / rect.width) * CONFIG.CANVAS_WIDTH,
-      y: ((clientY - rect.top) / rect.height) * CONFIG.CANVAS_HEIGHT
+      x: (localX - v.offsetX) / v.fitScale,
+      y: (localY - v.offsetY) / v.fitScale
     };
   },
 
@@ -208,7 +262,7 @@ var MAIN = {
 
     // Çizim
     try {
-      GAME.draw(this.ctx, alpha);
+      this.renderFrame(alpha);
     } catch (err) {
       console.error('Çizim hatası:', err);
     }

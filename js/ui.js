@@ -415,6 +415,16 @@ var UI = {
 
     document.getElementById('btn-start-match').onclick = function () {
       self.saveSetupFromDom();
+      if (typeof TOUCH !== 'undefined' && TOUCH.device && TOUCH.device.type === 'mobile') {
+        try {
+          var docEl = document.documentElement;
+          var req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+          if (req) {
+            var res = req.call(docEl);
+            if (res && typeof res.catch === 'function') res.catch(function () {});
+          }
+        } catch (e) {}
+      }
       if (typeof AUDIO !== 'undefined') AUDIO.playWhistle(true);
       if (typeof GAME !== 'undefined') {
         GAME.startMatch(self.setup);
