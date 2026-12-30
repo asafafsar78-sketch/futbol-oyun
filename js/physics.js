@@ -29,14 +29,20 @@ var PHYSICS = {
     for (var iter = 0; iter < iterations; iter++) {
       var stepDt = (iter === 0) ? dt : 0;
       if (p1 && p2) {
-        this.resolvePlayerPlayer(p1, p2, stepDt);
+        if (p1.suspendedTimer <= 0 && p2.suspendedTimer <= 0) {
+          this.resolvePlayerPlayer(p1, p2, stepDt);
+        }
+        if (iter === 0) {
+          this.checkFoul(p1, p2, ball);
+          this.checkFoul(p2, p1, ball);
+        }
         if (p1.clampBounds) p1.clampBounds();
         if (p2.clampBounds) p2.clampBounds();
       }
-      if (ball && p1) {
+      if (ball && p1 && p1.suspendedTimer <= 0) {
         this.resolveBallPlayer(ball, p1, dt);
       }
-      if (ball && p2) {
+      if (ball && p2 && p2.suspendedTimer <= 0) {
         this.resolveBallPlayer(ball, p2, dt);
       }
       if (ball && p1 && p2) {
@@ -58,6 +64,55 @@ var PHYSICS = {
         p1.stats.possessionSteps++;
       } else if (d2 < 36000) {
         p2.stats.possessionSteps++;
+      }
+    }
+  },
+
+  // Top yokken rakibe sürekli tekme vurma faulü -> Sarı kart / 2 sarı kartta 5 sn oyun dışı
+  checkFoul: function (attacker, defender, ball) {
+    if (!attacker || !defender || !ball) return;
+    if (attacker.suspendedTimer > 0 || defender.suspendedTimer > 0) return;
+    if (!attacker.isKicking || attacker.foulHitCooldown > 0) return;
+
+    // Top her iki oyuncudan da uzaksa ("top yokken")
+    var ballNearAttacker = UTILS.distSq(ball.x, ball.y, attacker.x, attacker.y) < 135 * 135;
+    var ballNearDefender = UTILS.distSq(ball.x, ball.y, defender.x, defender.y) < 135 * 135;
+    if (ballNearAttacker || ballNearDefender) return;
+
+    var ha = attacker.getHitboxes();
+    var hd = defender.getHitboxes();
+    var hitHead = UTILS.checkCircleCircle(ha.foot.x, ha.foot.y, ha.foot.r, hd.head.x, hd.head.y, hd.head.r);
+    var hitBody = UTILS.checkCircleCircle(ha.foot.x, ha.foot.y, ha.foot.r, hd.body.x, hd.body.y, hd.body.r);
+    if (!hitHead.collided && !hitBody.collided) return;
+
+    attacker.foulHitCooldown = 0.40;
+    defender.vx += attacker.facing * 240;
+    defender.vy = Math.min(defender.vy, -150);
+    if (typeof PARTICLES !== 'undefined') {
+      PARTICLES.createSparks(ha.foot.x, ha.foot.y, 8);
+    }
+
+    attacker.foulMeter += 1;
+    if (attacker.foulMeter >= 2) {
+      attacker.foulMeter = 0;
+      attacker.yellowCards += 1;
+      if (typeof AUDIO !== 'undefined') AUDIO.playWhistle(false);
+
+      if (attacker.yellowCards >= 2) {
+        attacker.suspendedTimer = 5.0;
+        attacker.isKicking = false;
+        if (typeof PARTICLES !== 'undefined') {
+          PARTICLES.createFloatingText('🟥 2. SARI KART! 5 SN OYUN DIŞI!', attacker.x, attacker.y - 78, '#ef4444');
+          PARTICLES.triggerShake(8, 0.25);
+        }
+      } else {
+        if (typeof PARTICLES !== 'undefined') {
+          PARTICLES.createFloatingText('🟨 SARI KART! (' + attacker.name + ')', attacker.x, attacker.y - 75, '#facc15');
+        }
+      }
+    } else {
+      if (typeof PARTICLES !== 'undefined') {
+        PARTICLES.createFloatingText('⚠️ FAUL UYARISI!', attacker.x, attacker.y - 60, '#fb923c');
       }
     }
   },

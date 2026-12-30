@@ -25,6 +25,10 @@ var GAME = {
   // Sayaçlar
   countdownTimer: 3.0,
   celebrationTimer: 0,
+  matchOverTimer: 0,
+  matchOverZoom: 1.0,
+  matchOverWinner: null,
+  matchOverUiShown: false,
   concedingPlayerId: null,
 
   // Son Maç Sonucu Özeti
@@ -79,6 +83,10 @@ var GAME = {
     // 3-2-1 Geri sayımına geç
     this.state = 'countdown';
     this.countdownTimer = CONFIG.COUNTDOWN_DURATION;
+    this.matchOverTimer = 0;
+    this.matchOverZoom = 1.0;
+    this.matchOverWinner = null;
+    this.matchOverUiShown = false;
     UI.setScreen('game');
 
     if (typeof AUDIO !== 'undefined') AUDIO.playWhistle(false);
@@ -160,6 +168,39 @@ var GAME = {
         } else {
           this.resetAfterGoal();
         }
+      }
+      return;
+    }
+
+    // --- 3B. MAÇ SONU KUTLAMASI (Merkeze gel, yakınlaş ve rastgele sevinç) ---
+    if (this.state === 'match_over') {
+      this.matchOverTimer -= dt;
+      this.matchOverZoom = Math.min(1.9, this.matchOverZoom + dt * 0.65);
+
+      var w = this.matchOverWinner;
+      if (w) {
+        w.syncPrev();
+        var targetX = CONFIG.CANVAS_WIDTH / 2;
+        var diffX = targetX - w.x;
+        if (Math.abs(diffX) > 4) {
+          w.facing = diffX > 0 ? 1 : -1;
+          w.vx = UTILS.clamp(diffX * 4.5, -360, 360);
+        } else {
+          w.x = targetX;
+          w.vx = 0;
+        }
+        w.integratePhysics(dt);
+        if (w.clampBounds) w.clampBounds();
+        w.updateAnimations(dt, null);
+        if (w.celebrationTimer <= 0) {
+          var endEmotes = ['flip', 'dance', 'slide', 'siu', 'knee_slide'];
+          w.triggerCelebration(endEmotes[Math.floor(Math.random() * endEmotes.length)]);
+        }
+      }
+
+      if (this.matchOverTimer <= 0 && !this.matchOverUiShown) {
+        this.matchOverUiShown = true;
+        UI.setScreen('match_over');
       }
       return;
     }
@@ -329,10 +370,18 @@ var GAME = {
     if (typeof AUDIO !== 'undefined') AUDIO.playWhistle(true);
     PARTICLES.createConfetti();
 
-    // 1.5 sn sonra Maç Sonu ekranını aç
-    setTimeout(function () {
-      UI.setScreen('match_over');
-    }, 1500);
+    // Kazanan karakter ekranın ortasına gelir, kamera yakınlaşır ve rastgele gol sevinci yapar
+    this.matchOverTimer = 3.5;
+    this.matchOverZoom = 1.0;
+    this.matchOverWinner = (winnerId === 'p1') ? this.p1 : this.p2;
+    this.matchOverUiShown = false;
+
+    if (this.matchOverWinner) {
+      var endEmotes = ['flip', 'dance', 'slide', 'siu', 'knee_slide'];
+      var pick = endEmotes[Math.floor(Math.random() * endEmotes.length)];
+      this.matchOverWinner.suspendedTimer = 0;
+      this.matchOverWinner.triggerCelebration(pick);
+    }
   },
 
   // Ana Çizim Yönlendiricisi
@@ -346,6 +395,16 @@ var GAME = {
     }
 
     ctx.save();
+    // Maç sonu kamera yakınlaştırması (kazanan karakter merkeze gelirken)
+    if (this.state === 'match_over' && this.matchOverWinner && this.matchOverZoom > 1.001) {
+      var w = this.matchOverWinner;
+      var wx = UTILS.lerp(w.prevX, w.x, alpha);
+      var wy = UTILS.lerp(w.prevY, w.y, alpha) + 12;
+      ctx.translate(CONFIG.CANVAS_WIDTH / 2, CONFIG.CANVAS_HEIGHT / 2);
+      ctx.scale(this.matchOverZoom, this.matchOverZoom);
+      ctx.translate(-wx, -wy);
+    }
+
     // Ekran sarsıntısı dönüşümü
     if (PARTICLES.offsetX !== 0 || PARTICLES.offsetY !== 0) {
       ctx.translate(PARTICLES.offsetX, PARTICLES.offsetY);

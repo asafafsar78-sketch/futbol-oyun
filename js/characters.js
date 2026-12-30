@@ -461,6 +461,10 @@ var CHARACTERS = {
     ctx.save();
     ctx.translate(renderX, renderY);
 
+    if (player.suspendedTimer > 0) {
+      ctx.globalAlpha = 0.38;
+    }
+
     // Yerde yumuşak gölge
     var gy = CONFIG.GROUND_Y;
     var bottomY = headR + bodyR;
@@ -484,12 +488,12 @@ var CHARACTERS = {
     // Koşu sırasında hafif öne eğilme + gol sevinci dönüşü + squash & stretch
     var lean = UTILS.clamp(player.vx * 0.00022 * player.facing, -0.09, 0.09);
     if (player.celebrationTimer > 0) {
-      if (player.celebrationType === 'flip') {
+      if (player.celebrationType === 'flip' || player.celebrationType === 'siu') {
         var flipProg = 1 - (player.celebrationTimer / 0.9);
         lean += -flipProg * Math.PI * 2;
       } else if (player.celebrationType === 'dance') {
         lean += Math.sin(player.celebrationTimer * 26) * 0.24;
-      } else if (player.celebrationType === 'slide') {
+      } else if (player.celebrationType === 'slide' || player.celebrationType === 'knee_slide') {
         lean = -0.40;
       }
     }
@@ -563,6 +567,38 @@ var CHARACTERS = {
     }
 
     ctx.restore();
+
+    // Sarı kart veya 5 sn oyun dışı göstergesi (oyuncu üstünde)
+    if (player.suspendedTimer > 0 || player.yellowCards > 0) {
+      ctx.save();
+      ctx.translate(renderX, renderY - headR - 30);
+      if (player.suspendedTimer > 0) {
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-24, -14, 16, 22, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = 'bold 14px "Fredoka", sans-serif';
+        ctx.fillStyle = '#fca5a5';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        var secTxt = Math.max(0.1, player.suspendedTimer).toFixed(1) + 's';
+        ctx.strokeText(secTxt, 12, 2);
+        ctx.fillText(secTxt, 12, 2);
+      } else if (player.yellowCards > 0) {
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-8, -12, 16, 22, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   },
 
   // Paylaşılan Kafa Topu Karakter Çizici (Maç + Tekrar + Önizleme)

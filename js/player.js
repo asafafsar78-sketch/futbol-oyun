@@ -56,6 +56,12 @@ function Player(id, isLeft) {
   this.superActive = false;   // Şut için hazır alevli mod
   this.stunTimer = 0;         // Sersemleme süresi
 
+  // Faul ve Kart Sistemi
+  this.yellowCards = 0;
+  this.foulMeter = 0;
+  this.foulHitCooldown = 0;
+  this.suspendedTimer = 0;    // 2 sarı karttan sonra 5 sn oyun dışı süresi
+
   // Güçlendirme
   this.powerup = null;        // 'giant_head' | 'mini_rival' | 'freeze' | 'speed_boost' | 'shield' | 'heavy_ball'
   this.powerupTimer = 0;
@@ -111,6 +117,9 @@ Player.prototype.reset = function(x) {
   this.bobOffset = 0;
   this.superActive = false;
   this.stunTimer = 0;
+  this.foulMeter = 0;
+  this.foulHitCooldown = 0;
+  this.suspendedTimer = 0;
   this.powerup = null;
   this.powerupTimer = 0;
   this.squashStretch = 1;
@@ -158,8 +167,28 @@ Player.prototype.update = function(dt, input, ball) {
   this.prevFootY = this.footY;
   this.prevFootAngle = this.footAngle;
 
-  // 1. Sersemleme / Donma kontrolü
-  var isFrozen = (this.powerup === 'freeze') || (this.stunTimer > 0);
+  // 1. Sersemleme / Donma / Oyun Dışı kontrolü
+  if (this.foulHitCooldown > 0) {
+    this.foulHitCooldown -= dt;
+  }
+  if (this.foulMeter > 0) {
+    this.foulMeter = Math.max(0, this.foulMeter - dt * 0.35);
+  }
+  if (this.suspendedTimer > 0) {
+    this.suspendedTimer -= dt;
+    this.expression = 'sad';
+    if (this.suspendedTimer <= 0) {
+      this.suspendedTimer = 0;
+      this.yellowCards = 0;
+      this.foulMeter = 0;
+      this.expression = 'normal';
+      if (typeof PARTICLES !== 'undefined') {
+        PARTICLES.createFloatingText('✅ OYUNA DÖNDÜ!', this.x, this.y - 65, '#22c55e');
+      }
+    }
+  }
+
+  var isFrozen = (this.powerup === 'freeze') || (this.stunTimer > 0) || (this.suspendedTimer > 0);
   if (this.stunTimer > 0) {
     this.stunTimer -= dt;
     this.expression = 'dizzy';
@@ -499,6 +528,22 @@ Player.prototype.triggerCelebration = function(type) {
     if (typeof PARTICLES !== 'undefined') {
       PARTICLES.createGrass(this.x, CONFIG.GROUND_Y - 6, 10);
       PARTICLES.createFloatingText('⚡ SIUUU!', this.x, this.y - 65, '#f1c40f');
+    }
+  } else if (type === 'siu') {
+    this.vy = -660;
+    this.onGround = false;
+    this.squashStretch = 1.2;
+    if (typeof AUDIO !== 'undefined') AUDIO.playJump();
+    if (typeof PARTICLES !== 'undefined') {
+      PARTICLES.createSparks(this.x, this.y, 12);
+      PARTICLES.createFloatingText('🏆 SİUUU!', this.x, this.y - 72, '#facc15');
+    }
+  } else if (type === 'knee_slide') {
+    this.vx = this.facing * 360;
+    this.squashStretch = 0.82;
+    if (typeof PARTICLES !== 'undefined') {
+      PARTICLES.createGrass(this.x, CONFIG.GROUND_Y - 6, 12);
+      PARTICLES.createFloatingText('🔥 DİZ KAYMASI!', this.x, this.y - 68, '#fb923c');
     }
   }
 };
